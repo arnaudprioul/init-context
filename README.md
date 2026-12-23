@@ -6,11 +6,20 @@ You group your skills into contexts: `Design`, `Web`, `SEO`, `Video`... Ask for 
 
 ## Install
 
+In a Claude Code session:
+
 ```
-/plugin install arnaudprioul/init-context
+/plugin install init-context --marketplace arnaudprioul/init-context
 ```
 
-This installs the skill and its hook together. It needs Claude Code 2.1.337 or later, `bash` and [`jq`](https://jqlang.org).
+Or from your shell:
+
+```sh
+claude plugin marketplace add arnaudprioul/init-context
+claude plugin install init-context@init-context
+```
+
+This installs the skill and its hook together. It needs Claude Code 2.1.275 or later, `bash` and [`jq`](https://jqlang.org).
 
 ## How it works
 

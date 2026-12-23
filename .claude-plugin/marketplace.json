@@ -1,0 +1,12 @@
+{
+  "name": "init-context",
+  "description": "Marketplace holding the init-context plugin",
+  "owner": { "name": "Arnaud Prioul" },
+  "plugins": [
+    {
+      "name": "init-context",
+      "source": "./",
+      "description": "Group your skills into contexts and bring in only the ones the current task needs."
+    }
+  ]
+}
