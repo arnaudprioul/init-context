@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# SessionStart hook: tells Claude which contexts exist and which are already linked to the project.
+# Its stdout is added to Claude's context. Usage: list-contexts.sh [project_dir]
+set -uo pipefail
+CTX_ROOT="${CTX_ROOT:-$HOME/Contexts}"
+proj="${1:-${CLAUDE_PROJECT_DIR:-$PWD}}"
+
+plugins() { # enabled plugins of a settings file, one per line
+  [ -f "$1" ] && jq -r '(.enabledPlugins // {}) | to_entries[] | select(.value == true) | .key' "$1" 2>/dev/null
+}
+
+linked=""; missing=""
+project_plugins="$(plugins "$proj/.claude/settings.json")"
+for dir in "$CTX_ROOT"/*/; do
+  [ -d "$dir" ] || continue
+  name="$(basename "$dir")"; found=0; ok=1
+  for item in "$dir.claude/skills"/* "$dir.claude/agents"/*; do
+    [ -e "$item" ] || continue
+    found=1
+    [ -e "$proj/.claude/$(basename "$(dirname "$item")")/$(basename "$item")" ] || ok=0
+  done
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    found=1
+    grep -qxF -- "$p" <<<"$project_plugins" || ok=0
+  done <<<"$(plugins "$dir.claude/settings.json")"
+  [ "$found" = 1 ] || continue
+  if [ "$ok" = 1 ]; then linked="$linked, $name"; else missing="$missing, $name"; fi
+done
+
+if [ -z "$linked$missing" ]; then
+  echo "init-context: no context in $CTX_ROOT yet. Do not bring it up; if the user asks for contexts, use the init-context skill to create the first ones."
+  exit 0
+fi
+
+linked="${linked#, }"; missing="${missing#, }"
+cat <<TXT
+init-context: the user's skills are grouped into contexts in $CTX_ROOT.
+Linked to this project: ${linked:-none}
+Not linked: ${missing:-none}
+Before starting a task, pick the context(s) it needs from its meaning (UX or UI work: a design context; coding a marketing site: a web context).
+- Linked: use its skills.
+- Not linked: apply "Automatic mode" of the init-context skill before starting. It asks the user whether to add the context.
+- No match, or a trivial request: carry on and say nothing about contexts.
+TXT

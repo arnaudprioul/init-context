@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/list-contexts.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
