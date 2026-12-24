@@ -62,6 +62,19 @@ has "$(list)" "Linked to this project: Media, Web"
 (cd "$P" && claude mcp add-json --scope local own '{"command":"y"}')
 link --sync "$P" Web >/dev/null; ok test "$(servers)" = "own"      # the user's own server survives --sync
 
+# reading a context without linking it: descriptions, one skill, one of its files, and nothing outside the skill
+read_ctx() { "$here/scripts/read-context.sh" "$@"; }
+printf -- '---\nname: ux\ndescription: >-\n  Reviews a\n  flow.\nlicense: MIT\n---\nBODY\n' > "$T/lib/ux/SKILL.md"
+mkdir "$T/lib/ux/refs"; echo REF > "$T/lib/ux/refs/a b.md"; echo SECRET > "$T/lib/secret"; ln -s "$T/lib/secret" "$T/lib/ux/leak"
+printf -- '---\ndescription: "Vue rules"\n---\n' > "$T/lib/vue/SKILL.md"
+ok test "$(read_ctx Design)" = "ux: Reviews a flow."
+ok test "$(read_ctx Web)" = "vue: Vue rules"
+has "$(read_ctx Design ux)" "BODY"; ok test "$(read_ctx Design ux "refs/a b.md")" = REF
+for bad in "Design ux ../secret" "Design ux leak" "Design ../ux" ".. Design" "Design nope" "Nope"; do
+  # shellcheck disable=SC2086
+  if read_ctx $bad >/dev/null 2>&1; then echo "FAIL: read-context accepted '$bad'"; exit 1; fi
+done
+
 if link "$HOME" Web 2>/dev/null; then echo "FAIL: linked into home"; exit 1; fi
 if link "$P" Nope 2>/dev/null; then echo "FAIL: unknown context accepted"; exit 1; fi
 echo "all tests passed"

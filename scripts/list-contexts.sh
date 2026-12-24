@@ -15,11 +15,11 @@ real="$(cd "$proj" 2>/dev/null && pwd -P)"
 project_mcp="$(jq -r --arg p "$real" '.projects[$p].mcpServers // {} | keys[]' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null)"
 for dir in "$CTX_ROOT"/*/; do
   [ -d "$dir" ] || continue
-  name="$(basename "$dir")"; found=0; ok=1
+  name="${dir%/}"; name="${name##*/}"; found=0; ok=1
   for item in "$dir.claude/skills"/* "$dir.claude/agents"/*; do
     [ -e "$item" ] || continue
     found=1
-    [ -e "$proj/.claude/$(basename "$(dirname "$item")")/$(basename "$item")" ] || ok=0
+    [ -e "$proj/.claude/${item#"$dir.claude/"}" ] || ok=0
   done
   while IFS= read -r p; do
     [ -n "$p" ] || continue

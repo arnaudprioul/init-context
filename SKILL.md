@@ -1,6 +1,7 @@
 ---
 name: init-context
 description: Brings the right skill contexts (Design, Web, SEO...) into the current project. Use when a task calls for a context the project does not have yet (UX/UI, marketing site, SEO, video...), or when the user types /init-context or asks to add, change, create or clean up a project's contexts.
+allowed-tools: Bash("${CLAUDE_SKILL_DIR}/scripts/read-context.sh" *) Bash("${CLAUDE_SKILL_DIR}/scripts/list-contexts.sh" *)
 ---
 
 # init-context
@@ -15,16 +16,19 @@ The session-start hook gives the linked and unlinked contexts. To refresh that l
 ## Automatic mode: a task needs a context that is not linked
 
 1. Pick the fewest contexts that cover the task, usually one. Judge by meaning, not keywords.
-   If a name is not enough to decide, look at what it holds: `ls <root>/<Name>/.claude/skills`.
+   If a name is not enough to decide, look at what it holds:
+   `"${CLAUDE_SKILL_DIR}/scripts/read-context.sh" <Name>`
 2. Ask once with `AskUserQuestion`, naming the context and why this task needs it:
    - **Add to the project** (recommended): linked for this and later sessions.
    - **This task only**: nothing is written to the project.
    - **No**: carry on without it.
 3. Apply the answer:
    - **Add**: run `"${CLAUDE_SKILL_DIR}/scripts/link-contexts.sh" "<project>" <Name>...`, then do the *After linking* checks.
-   - **This task only**: read the descriptions with
-     `grep -m1 -A2 '^description:' <root>/<Name>/.claude/skills/*/SKILL.md`,
-     then read and follow only the `SKILL.md` files the task needs. Relative paths in them start from their own folder.
+   - **This task only**: list the skills of the context, then read and follow the ones the task needs, usually one or two.
+     Run each command on its own, exactly like this: these are already allowed, other ways to read those files are not.
+     `"${CLAUDE_SKILL_DIR}/scripts/read-context.sh" <Name>`
+     `"${CLAUDE_SKILL_DIR}/scripts/read-context.sh" <Name> <skill>`
+     `"${CLAUDE_SKILL_DIR}/scripts/read-context.sh" <Name> <skill> <file it refers to>`
    - **No**: do not ask again for this context in this session.
 4. Do the task the user asked for.
 

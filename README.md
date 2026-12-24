@@ -4,6 +4,34 @@ A Claude Code plugin that loads the right skills for the task, and only those.
 
 You group your skills into contexts: `Design`, `Web`, `SEO`, `Video`... Ask for a UX review and Claude picks `Design`. Ask for a marketing site and it picks `Web`. If the project does not have that context yet, Claude asks before adding it, so each project ends up with the contexts it uses and nothing else.
 
+## Why use it
+
+- **Claude uses your skills more often.** With 175 skills loaded at once, it opened a relevant one in 28 of 48 tasks. With only the right context linked: 47 of 48.
+- **Sessions start lighter.** 18.1k tokens with no context linked, or 21.4k with four, against 24.9k with every skill loaded.
+- **Skill descriptions stay whole.** Claude Code caps the skill list and shortens descriptions past that cap. Our 175 skills needed 34.4k tokens and were cut to 9.9k. Four contexts (22 skills) needed 6.1k and fit.
+- **Small requests stay quiet.** Across 32 runs of simple requests such as "rename this title", the plugin never stepped in.
+- **You stay in control.** Claude asks before it adds a context, and links stay on your machine.
+
+The plugin itself costs about 450 tokens per session.
+
+### What we measured
+
+24 file-editing tasks and 8 simple requests, each run once per setup on Sonnet 5.6 and Opus 5.6:
+
+| Setup | Relevant skill opened | Cost of the 48 task runs | Cost of the 16 simple runs |
+|---|---|---|---|
+| All 175 skills loaded, no plugin | 28 of 48 | $10.82 | $1.69 |
+| Right context linked | 47 of 48 | $9.64 | $1.07 |
+| Context not linked, read for this task only | 43 of 48 | $10.69 | $0.88 |
+
+Before you rely on these numbers:
+
+- "Relevant" means that the skill belongs to the context we expected. We did not grade the quality of the results.
+- "Right context linked" is the best case: one context, chosen for the task.
+- **This task only** reads more tokens than a linked context. Add the context if you will need it again.
+- For quick questions that need no file, Claude often answers without opening any skill, with or without the plugin.
+- With only a handful of skills, you have little to gain.
+
 ## Install
 
 In a Claude Code session:
