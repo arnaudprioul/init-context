@@ -5,7 +5,8 @@ description: Brings the right skill contexts (Design, Web, SEO...) into the curr
 
 # init-context
 
-A context is a folder `<root>/<Name>/.claude/` holding `skills/`, `agents/` and a `settings.json` (`enabledPlugins`).
+A context is a folder `<root>/<Name>/.claude/` holding `skills/`, `agents/`, a `settings.json` (`enabledPlugins`)
+and an `mcp.json` (`mcpServers`).
 The root is `$CTX_ROOT`, or `~/Contexts` when unset. Talk to the user in their own language.
 
 The session-start hook gives the linked and unlinked contexts. To refresh that list, or if it is missing:
@@ -36,7 +37,7 @@ If the current folder is a parent of several projects, link into the project the
    (4 options per question, 4 questions at most, grouped by theme). Say which ones are linked already and
    recommend those that fit the project's stack and README.
 2. Preview: `"${CLAUDE_SKILL_DIR}/scripts/link-contexts.sh" --sync --dry-run "<project>" <Name>...`
-3. `--sync` removes links and plugins that do not come from the chosen contexts. If the preview shows
+3. `--sync` removes links, plugins and context MCP servers that do not come from the chosen contexts. If the preview shows
    `removed` or `plugin removed` lines, show them and get the user's agreement first.
 4. Run the same command without `--dry-run`, then do the *After linking* checks.
 
@@ -45,9 +46,16 @@ If the current folder is a parent of several projects, link into the project the
 - Linked skills load in the current session only if `.claude/skills/` existed when it started. If the Skill tool answers
   `Unknown skill`, read `.claude/skills/<skill>/SKILL.md` and follow it; the skill loads normally from the next session.
 - If the output has a `plugins` line, ask the user to type `/reload-plugins`. New agents may need a restart.
+- If the output has `linked mcp/` lines, those servers connect from the next session.
 - In a git repository, check that the links stay out of git: `git check-ignore -q .claude/skills`.
   If they are not ignored, tell the user; the links point to paths that only exist on their machine.
 - Report what was linked and any `SKIPPED` line.
+
+## MCP servers
+
+A server defined at user scope loads in every project. To load it only through a context, move its definition to
+`<root>/<Name>/.claude/mcp.json`, then run `claude mcp remove --scope user <server>`. Ask the user first.
+Keep secrets out of that file: use `${VAR}` references.
 
 ## Creating a context
 

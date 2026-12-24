@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Usage: link-contexts.sh [--sync] [--dry-run] <project_dir> <Context> [<Context>...]
 # Links the skills and agents, and enables the plugins, of the chosen contexts in <project_dir>/.claude/.
+# Their MCP servers (<Context>/.claude/mcp.json) are added at local scope: this project only, outside the repository.
 # --sync    : also removes skill/agent links and plugins that do not come from the chosen contexts
-#             (symlinks only, never a real file or folder).
+#             (symlinks only, never a real file or folder), and MCP servers that belong to another context.
 # --dry-run : prints what would be done, changes nothing.
 set -euo pipefail
 CTX_ROOT="${CTX_ROOT:-$HOME/Contexts}"
@@ -19,7 +20,7 @@ settings="$proj/.claude/settings.json"
 run mkdir -p "$proj/.claude"
 [ -f "$settings" ] || run sh -c "echo '{}' > '$settings'"
 
-wanted=""; wanted_plugins="{}"
+wanted=""; wanted_plugins="{}"; wanted_mcp="{}"
 for ctx in "$@"; do
   dir="$CTX_ROOT/$ctx/.claude"
   for kind in skills agents; do
@@ -29,7 +30,8 @@ for ctx in "$@"; do
       target="$(readlink "$s" || echo "$s")"
       case "$target" in /*) ;; *) target="$s";; esac  # a relative link only resolves from the context
       wanted="$wanted $kind/$name "
-      if [ -L "$dest" ]; then echo "already    $kind/$name"
+      if [ -L "$dest" ] && [ ! -e "$dest" ]; then run ln -sfn "$target" "$dest"; echo "repaired   $kind/$name  ($ctx)"
+      elif [ -L "$dest" ]; then echo "already    $kind/$name"
       elif [ -e "$dest" ]; then echo "SKIPPED    $kind/$name (a real file already exists, not a link)"
       else run mkdir -p "$proj/.claude/$kind"; run ln -s "$target" "$dest"; echo "linked     $kind/$name  ($ctx)"; fi
     done
@@ -37,6 +39,9 @@ for ctx in "$@"; do
   if [ -f "$dir/settings.json" ]; then
     p="$(jq -c '(.enabledPlugins // {}) | with_entries(select(.value == true))' "$dir/settings.json")"
     wanted_plugins="$(jq -nc --argjson a "$wanted_plugins" --argjson b "$p" '$a + $b')"
+  fi
+  if [ -f "$dir/mcp.json" ]; then
+    wanted_mcp="$(jq -c --argjson a "$wanted_mcp" '$a + (.mcpServers // {})' "$dir/mcp.json")"
   fi
 done
 
@@ -61,5 +66,24 @@ if [ -f "$settings" ]; then
   if [ "$DRY" = 0 ]; then
     tmp="$(mktemp)"; jq --argjson p "$wanted_plugins" "$filter" "$settings" > "$tmp" && mv "$tmp" "$settings"
   fi
+fi
+config="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"; have_mcp="{}"
+if [ -f "$config" ]; then have_mcp="$(jq -c --arg p "$proj" '.projects[$p].mcpServers // {}' "$config")"; fi
+mcp() { (cd "$proj" && claude mcp "$@" </dev/null >/dev/null) || { echo "ERROR claude mcp $1 failed for $2" >&2; exit 1; }; }
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  if jq -e --arg n "$name" 'has($n)' <<<"$have_mcp" >/dev/null; then echo "already    mcp/$name"; continue; fi
+  [ "$DRY" = 1 ] || mcp add-json --scope local "$name" "$(jq -c --arg n "$name" '.[$n]' <<<"$wanted_mcp")"
+  echo "linked     mcp/$name"
+done <<<"$(jq -r 'keys[]' <<<"$wanted_mcp")"
+if [ "$SYNC" = 1 ]; then
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    jq -e --arg n "$name" 'has($n)' <<<"$wanted_mcp" >/dev/null && continue
+    # only servers that come from a context: the user's own local servers stay
+    cat "$CTX_ROOT"/*/.claude/mcp.json 2>/dev/null | jq -e -s --arg n "$name" 'any(.[]; .mcpServers // {} | has($n))' >/dev/null || continue
+    [ "$DRY" = 1 ] || mcp remove --scope local "$name"
+    echo "removed    mcp/$name"
+  done <<<"$(jq -r 'keys[]' <<<"$have_mcp")"
 fi
 exit 0

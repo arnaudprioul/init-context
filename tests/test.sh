@@ -4,7 +4,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home" CTX_ROOT="$T/ctx root"
-unset CLAUDE_PROJECT_DIR
+unset CLAUDE_PROJECT_DIR CLAUDE_CONFIG_DIR
 P="$T/my project"; mkdir -p "$HOME" "$P" "$T/lib/ux" "$T/lib/vue" "$T/lib/extra"
 list() { "$here/scripts/list-contexts.sh" "$P"; }
 link() { "$here/scripts/link-contexts.sh" "$@"; }
@@ -32,11 +32,35 @@ ok test "$(jq -c . "$P/.claude/settings.json")" = '{"model":"opus","enabledPlugi
 ln -s "$T/lib/extra" "$CTX_ROOT/Design/.claude/skills/extra"      # context grew: offered again
 has "$(list)" "Not linked: Design, Web"
 
+ln -sfn "$T/gone" "$P/.claude/skills/ux"                          # the skill moved: the broken link is repaired
+link "$P" Design >/dev/null; ok test -d "$P/.claude/skills/ux"
+rm "$CTX_ROOT/Design/.claude/skills/extra"
+
 mkdir "$P/.claude/skills/mine"                                    # a real folder survives --sync
 link --sync "$P" Web >/dev/null
 ok test -d "$P/.claude/skills/mine"; ok test ! -L "$P/.claude/skills/ux"
 ok test -d "$P/.claude/skills/vue"; ok test -f "$P/.claude/agents/rev.md"
 has "$(list)" "Linked to this project: Web"
+
+# MCP servers: a stub stands in for the claude CLI and edits the same file
+mkdir "$T/bin"; cat > "$T/bin/claude" <<'S'
+#!/usr/bin/env bash
+f="$HOME/.claude.json"; [ -f "$f" ] || echo '{}' > "$f"
+case "$2" in
+  add-json) jq --arg p "$(pwd -P)" --arg n "$5" --argjson v "$6" '.projects[$p].mcpServers[$n]=$v' "$f";;
+  remove) jq --arg p "$(pwd -P)" --arg n "$5" 'del(.projects[$p].mcpServers[$n])' "$f";;
+esac > "$f.new" && mv "$f.new" "$f"
+S
+chmod +x "$T/bin/claude"; export PATH="$T/bin:$PATH"
+servers() { jq -r --arg p "$(cd "$P" && pwd -P)" '.projects[$p].mcpServers | keys | join(",")' "$HOME/.claude.json"; }
+mkdir -p "$CTX_ROOT/Media/.claude"
+echo '{"mcpServers":{"img":{"command":"x","args":["a b"]},"pics":{"type":"http","url":"https://e.x/mcp"}}}' > "$CTX_ROOT/Media/.claude/mcp.json"
+has "$(list)" "Not linked: Design, Media, Trip"
+link --dry-run "$P" Media >/dev/null; ok test ! -e "$HOME/.claude.json"
+link "$P" Media >/dev/null; ok test "$(servers)" = "img,pics"
+has "$(list)" "Linked to this project: Media, Web"
+(cd "$P" && claude mcp add-json --scope local own '{"command":"y"}')
+link --sync "$P" Web >/dev/null; ok test "$(servers)" = "own"      # the user's own server survives --sync
 
 if link "$HOME" Web 2>/dev/null; then echo "FAIL: linked into home"; exit 1; fi
 if link "$P" Nope 2>/dev/null; then echo "FAIL: unknown context accepted"; exit 1; fi

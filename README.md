@@ -26,7 +26,7 @@ This installs the skill and its hook together. It needs Claude Code 2.1.275 or l
 1. When a session starts, a hook tells Claude which contexts exist and which ones the project already has.
 2. You ask for something. Claude picks the matching context from what you mean, not from keywords.
 3. If the project has it, Claude uses its skills. If not, you choose:
-   - **Add to the project**: its skills, agents and plugins are linked in `.claude/`.
+   - **Add to the project**: its skills, agents and plugins are linked in `.claude/`, and its MCP servers are added for this project only.
    - **This task only**: Claude reads the skills it needs and writes nothing.
    - **No**: Claude carries on without it.
 
@@ -42,6 +42,7 @@ A context is a folder in `~/Contexts`:
     skills/          links to your skills
     agents/          links to your agents (optional)
     settings.json    {"enabledPlugins": {"name@marketplace": true}} (optional)
+    mcp.json         {"mcpServers": {"name": {...}}} (optional)
   Web/.claude/
     ...
 ```
@@ -61,6 +62,7 @@ To keep contexts somewhere else, set `CTX_ROOT` in `~/.claude/settings.json`, us
 - Newly enabled plugins need `/reload-plugins`.
 - The first time a project gets a context, its skills appear as `/commands` from the next session. Claude can already follow them in the current one.
 - When a context gains a skill, Claude offers it again to the projects that use it.
+- MCP servers are added at local scope: they stay on your machine and never touch the repository. They connect from the next session.
 - Contexts cannot be linked into your home folder, because that would load them everywhere.
 
 ## Development

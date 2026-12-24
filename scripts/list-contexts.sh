@@ -11,6 +11,8 @@ plugins() { # enabled plugins of a settings file, one per line
 
 linked=""; missing=""
 project_plugins="$(plugins "$proj/.claude/settings.json")"
+real="$(cd "$proj" 2>/dev/null && pwd -P)"
+project_mcp="$(jq -r --arg p "$real" '.projects[$p].mcpServers // {} | keys[]' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null)"
 for dir in "$CTX_ROOT"/*/; do
   [ -d "$dir" ] || continue
   name="$(basename "$dir")"; found=0; ok=1
@@ -24,6 +26,13 @@ for dir in "$CTX_ROOT"/*/; do
     found=1
     grep -qxF -- "$p" <<<"$project_plugins" || ok=0
   done <<<"$(plugins "$dir.claude/settings.json")"
+  if [ -f "$dir.claude/mcp.json" ]; then
+    while IFS= read -r m; do
+      [ -n "$m" ] || continue
+      found=1
+      grep -qxF -- "$m" <<<"$project_mcp" || ok=0
+    done <<<"$(jq -r '.mcpServers // {} | keys[]' "$dir.claude/mcp.json" 2>/dev/null)"
+  fi
   [ "$found" = 1 ] || continue
   if [ "$ok" = 1 ]; then linked="$linked, $name"; else missing="$missing, $name"; fi
 done
