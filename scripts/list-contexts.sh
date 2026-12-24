@@ -69,7 +69,7 @@ Before starting a task, pick the context(s) it needs from its meaning (UX or UI 
 - Linked: use its skills.
 - Not linked: apply "Automatic mode" of the init-context skill before starting. It asks the user whether to add the context.
 - No match, or a trivial request: carry on and say nothing about contexts.
-- Asked to install a skill, plugin or MCP server: apply "Placing a new skill" of the init-context skill first.
+- Asked to install a skill, plugin, MCP server or standalone app (not a project dependency): apply "Placing a new skill" of the init-context skill first.
 TXT
 [ -z "$unsorted" ] || echo "Not sorted yet: ${unsorted#, }. They load in every project. End your first reply of the session, even to a trivial request, with one line naming them and offering to sort them (\"Placing a new skill\"). Do not repeat it."
 exit 0

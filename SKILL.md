@@ -1,6 +1,6 @@
 ---
 name: init-context
-description: Brings the right skill contexts (Design, Web, SEO...) into the current project. Use when a task calls for a context the project does not have yet (UX/UI, marketing site, SEO, video...), or when the user types /init-context or asks to add, change, create or clean up a project's contexts. Also use before installing any skill, plugin or MCP server, to put it in the right context.
+description: Brings the right skill contexts (Design, Web, SEO...) into the current project. Use when a task calls for a context the project does not have yet (UX/UI, marketing site, SEO, video...), or when the user types /init-context or asks to add, change, create or clean up a project's contexts. Also use before installing any skill, plugin, MCP server or standalone app or tool (from a link, repository or folder), to choose its context and folder with the user. Not for a project's own dependencies.
 allowed-tools: Bash("${CLAUDE_SKILL_DIR}/scripts/read-context.sh" *) Bash("${CLAUDE_SKILL_DIR}/scripts/list-contexts.sh" *)
 ---
 
@@ -57,7 +57,7 @@ If the current folder is a parent of several projects, link into the project the
 
 ## Placing a new skill
 
-For a skill, plugin or MCP server the user wants to install, and for the ones the hook reports as `Not sorted yet`.
+For a skill, plugin, MCP server or app the user wants to install, and for the ones the hook reports as `Not sorted yet`.
 
 1. **Get it without installing it.** Download a skill into a temporary folder named after the skill; `npx skills add` and
    `/plugin install` would make it global. A skill reported by the hook is in `~/.claude/skills/<skill>`.
@@ -74,6 +74,23 @@ For a skill, plugin or MCP server the user wants to install, and for the ones th
    - Kept global, either kind: `"${CLAUDE_SKILL_DIR}/scripts/place-skill.sh" --global <skill folder or plugin@marketplace>`
    - MCP server: see *MCP servers* below.
 6. If the current project would use it, offer to link the context, as in automatic mode. Delete the temporary folder.
+
+### When it is a full application
+
+Some links lead to a program to install (its own code, dependencies, often an MCP server), not a skill. Steps 1 to 3 still
+apply. Then:
+
+1. Say plainly that it is an application, and what it costs to run it: accounts and keys it needs, credentials it reads,
+   what it sends out, what keeps running in the background, disk space if you know it.
+2. Ask both questions in the same `AskUserQuestion` call, before installing anything:
+   - **Which context** gets its MCP server or skills. Include "do not install".
+   - **Which folder** it goes in. Never pick it yourself: offer two or three real paths, starting with a folder where the user
+     already keeps such tools if there is one. They can type another path.
+3. Install it in that folder only, with its dependencies isolated there (`.venv`, `node_modules`). If the folder already
+   exists and is not empty, stop and ask.
+4. Do not run its own "connect" or "install" command for Claude: it usually registers the server globally. Write the server in
+   the context's `mcp.json` yourself, with absolute paths, and check that it starts.
+5. Leave accounts, background loops and start at login off. Tell the user how to configure it, and how to remove it.
 
 Ask about several unsorted skills in one go. If the user says "not now", drop it for this session.
 

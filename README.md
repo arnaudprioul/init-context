@@ -69,6 +69,8 @@ Ask Claude to install a skill, a plugin or an MCP server. It then:
 2. Suggests a context and says why. You can pick another one, create one, or keep it global.
 3. Files it there once you agree, and offers to add that context to the project.
 
+If the link leads to a full application instead of a skill, Claude says so and also asks which folder to install it in. Nothing is installed before you answer.
+
 Installed something yourself with `npx skills add` or `/plugin install`? At the next session Claude notices the new global skill or plugin and offers to sort it. MCP servers you add yourself are not detected. What you keep global is remembered in `~/Contexts/.global`, and so is everything that was there before your first session with contexts.
 
 ## Contexts
