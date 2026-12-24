@@ -75,6 +75,39 @@ for bad in "Design ux ../secret" "Design ux leak" "Design ../ux" ".. Design" "De
   if read_ctx $bad >/dev/null 2>&1; then echo "FAIL: read-context accepted '$bad'"; exit 1; fi
 done
 
+# placing new skills and plugins
+place() { "$here/scripts/place-skill.sh" "$@"; }
+refuse() { if "$@" >/dev/null 2>&1; then echo "FAIL: accepted: $*"; exit 1; fi; }
+G="$HOME/.claude"; mkdir -p "$G/skills"
+new_skill() { mkdir -p "$1"; echo "BODY" > "$1/SKILL.md"; }
+has "$(read_ctx)" "Web: vue"; has "$(read_ctx)" "Design: ux"                                    # no argument: every skill name, by context
+new_skill "$G/skills/old"; echo '{"model":"m","enabledPlugins":{"p@m":true,"off@m":false}}' > "$G/settings.json"
+rm -f "$CTX_ROOT/.global"
+if grep -q "Not sorted" <<<"$(list)"; then echo "FAIL: first run must not report existing skills"; exit 1; fi
+ok test "$(xargs < "$CTX_ROOT/.global")" = "old p@m"
+new_skill "$G/skills/fresh"; new_skill "$T/agents/npx"; ln -s "../../../agents/npx" "$G/skills/npx"
+mkdir "$G/skills/not-a-skill"
+jq '.enabledPlugins["q@m"]=true' "$G/settings.json" > "$T/s" && cp "$T/s" "$G/settings.json"
+has "$(list)" "Not sorted yet: fresh, npx, q@m"
+refuse place "$G/skills/fresh" Nope; ok test -d "$G/skills/fresh"
+place "$G/skills/fresh" Design >/dev/null                          # real folder: moved to the library
+ok test ! -e "$G/skills/fresh"; ok test -f "$G/skill-library/fresh/SKILL.md"; has "$(read_ctx Design fresh)" BODY
+place "$G/skills/npx" Design >/dev/null                            # link: its target stays where its installer put it
+ok test ! -L "$G/skills/npx"; ok test -f "$T/agents/npx/SKILL.md"; has "$(read_ctx Design npx)" BODY
+place q@m Web >/dev/null                                           # plugin: off globally, on in the context
+ok test "$(jq -c . "$G/settings.json")" = '{"model":"m","enabledPlugins":{"p@m":true,"off@m":false,"q@m":false}}'
+ok test "$(jq -c .enabledPlugins "$CTX_ROOT/Web/.claude/settings.json")" = '{"q@m":true}'
+new_skill "$T/dl/down"; place "$T/dl/down" Web >/dev/null          # download: copied
+ok test -f "$T/dl/down/SKILL.md"; has "$(read_ctx Web down)" BODY
+new_skill "$T/dl/fresh"; refuse place "$T/dl/fresh" Web            # same name already in the library
+refuse place "$T/dl" Web; refuse place "$T/dl/nope" Web
+new_skill "$G/skills/keep"; has "$(list)" "Not sorted yet: keep"
+place --global "$G/skills/keep" >/dev/null; place --global q@m >/dev/null
+ok test -f "$G/skills/keep/SKILL.md"; ok test "$(jq '.enabledPlugins["q@m"]' "$G/settings.json")" = true
+if grep -q "Not sorted" <<<"$(list)"; then echo "FAIL: a skill kept global is reported again"; exit 1; fi
+new_skill "$T/dl/glob"; place --global "$T/dl/glob" >/dev/null; ok test -f "$G/skills/glob/SKILL.md"
+place "$G/skills/keep" Design >/dev/null; if grep -qx keep "$CTX_ROOT/.global"; then echo "FAIL: keep is no longer global"; exit 1; fi
+
 if link "$HOME" Web 2>/dev/null; then echo "FAIL: linked into home"; exit 1; fi
 if link "$P" Nope 2>/dev/null; then echo "FAIL: unknown context accepted"; exit 1; fi
 echo "all tests passed"

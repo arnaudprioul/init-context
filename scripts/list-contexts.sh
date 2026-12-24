@@ -42,6 +42,24 @@ if [ -z "$linked$missing" ]; then
   exit 0
 fi
 
+# Global skills and plugins that nobody sorted. Those present on the first run are taken as they are.
+config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; known="$CTX_ROOT/.global"
+globals() {
+  for f in "$config/skills"/*/SKILL.md; do
+    [ -f "$f" ] || continue
+    f="${f%/SKILL.md}"; [ "${f##*/}" = init-context ] || echo "${f##*/}"
+  done
+  plugins "$config/settings.json" | grep -v '^init-context@'
+}
+unsorted=""
+if [ -e "$known" ]; then
+  while IFS= read -r g; do
+    [ -n "$g" ] && ! grep -qxF -- "$g" "$known" && unsorted="$unsorted, $g"
+  done <<<"$(globals)"
+else
+  globals > "$known" 2>/dev/null
+fi
+
 linked="${linked#, }"; missing="${missing#, }"
 cat <<TXT
 init-context: the user's skills are grouped into contexts in $CTX_ROOT.
@@ -51,4 +69,7 @@ Before starting a task, pick the context(s) it needs from its meaning (UX or UI 
 - Linked: use its skills.
 - Not linked: apply "Automatic mode" of the init-context skill before starting. It asks the user whether to add the context.
 - No match, or a trivial request: carry on and say nothing about contexts.
+- Asked to install a skill, plugin or MCP server: apply "Placing a new skill" of the init-context skill first.
 TXT
+[ -z "$unsorted" ] || echo "Not sorted yet: ${unsorted#, }. They load in every project. End your first reply of the session, even to a trivial request, with one line naming them and offering to sort them (\"Placing a new skill\"). Do not repeat it."
+exit 0

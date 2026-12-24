@@ -10,6 +10,7 @@ You group your skills into contexts: `Design`, `Web`, `SEO`, `Video`... Ask for 
 - **Sessions start lighter.** 18.1k tokens with no context linked, or 21.4k with four, against 24.9k with every skill loaded.
 - **Skill descriptions stay whole.** Claude Code caps the skill list and shortens descriptions past that cap. Our 175 skills needed 34.4k tokens and were cut to 9.9k. Four contexts (22 skills) needed 6.1k and fit.
 - **Small requests stay quiet.** Across 32 runs of simple requests such as "rename this title", the plugin never stepped in.
+- **New skills land in the right place.** Claude reads a skill before installing it, looks for duplicates and suggests a context.
 - **You stay in control.** Claude asks before it adds a context, and links stay on your machine.
 
 The plugin itself costs about 450 tokens per session.
@@ -59,6 +60,16 @@ This installs the skill and its hook together. It needs Claude Code 2.1.275 or l
    - **No**: Claude carries on without it.
 
 Run the skill yourself (`/init-context`) to choose all the contexts of a project at once, or to remove some. You see a preview before anything is removed.
+
+## Adding a skill
+
+Ask Claude to install a skill, a plugin or an MCP server. It then:
+
+1. Reads the content and its scripts, and tells you about network access, secrets or duplicates.
+2. Suggests a context and says why. You can pick another one, create one, or keep it global.
+3. Files it there once you agree, and offers to add that context to the project.
+
+Installed something yourself with `npx skills add` or `/plugin install`? At the next session Claude notices the new global skill or plugin and offers to sort it. MCP servers you add yourself are not detected. What you keep global is remembered in `~/Contexts/.global`, and so is everything that was there before your first session with contexts.
 
 ## Contexts
 
